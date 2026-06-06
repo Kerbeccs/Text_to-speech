@@ -1,0 +1,115 @@
+// python -m http.server 8000 run kar dijiyega ... 
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>JSON News Reader</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            background-color: #f7f9fa;
+            margin: 0;
+        }
+        .card {
+            background: white;
+            padding: 30px;
+            border-radius: 8px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+            text-align: center;
+        }
+        button {
+            background-color: #28a745;
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            font-size: 16px;
+            border-radius: 4px;
+            cursor: pointer;
+        }
+        button:hover { background-color: #218838; }
+    </style>
+</head>
+<body>
+
+    <div class="card">
+        <h2>JSON News Reader</h2>
+        <p>Click the button below to extract the text from the JSON object and hear it play.</p>
+        <!-- This button calls your processing function and passes the JSON data -->
+        <button onclick="processAndSpeakFromJson(incomingJsonPayload)"> Play JSON</button>
+    </div>
+
+    <script>
+        // Yea ek representation hai jo apke json  represnt kar rha hai iski ek specific part to serialize karenge
+        //toh yea sirf wahi padega jo hum chahenge
+        const incomingJsonPayload = {
+            "status": "success",
+            "metadata": {
+                "timestamp": "2026-06-06",
+                "author": "AI Engine"
+            },
+            "news_data": {
+                "category": "global",
+                "raw_text": "Delhi welcomes new environmental policies, Coastal regions brace for high tides, Renewable energy investments spike by forty percent."
+            }
+        };
+
+        
+        // * 2. SERIALIZATION FUNCTION: isme serialize kar ke raw text wale part ko object type bana diya.
+         //ab bas object bhejna rahega js wale code me app kisi jagah read wala part store karwa dena
+        function processAndSpeakFromJson(jsonInput) {
+            try {
+                let dataObject = typeof jsonInput === 'string' ? JSON.parse(jsonInput) : jsonInput;
+                const targetedNewsText = dataObject.news_data.raw_text;
+
+                if (!targetedNewsText) {
+                    console.error("Targeted property 'raw_text' was not found in the object.");
+                    return;
+                }
+
+                console.log("Successfully extracted text from JSON object. Sending to audio engine...");
+                initializeNewsReaderFromCommaText(targetedNewsText);
+
+            } catch (error) {
+                console.error("Failed to serialize or parse the JSON payload:", error);
+            }
+        }
+
+        // ----------------------------------------------------
+        // THE AUDIO AUDIO ENGINE, yea neeche js wala code hai jo ki text ko audio me convert kar ke play karega, isme ek queue system bhi hai jisse multiple news items ko sequentially play kar sakte hain.
+        // ----------------------------------------------------
+        let newsFeedQueue = [];
+        let currentNewsIndex = 0;
+
+        function initializeNewsReaderFromCommaText(rawCommaText) {
+            newsFeedQueue = rawCommaText.split(',')
+                                        .map(item => item.trim())
+                                        .filter(item => item.length > 0);
+            currentNewsIndex = 0;
+            executeQueuePlayback();
+        }
+
+        function executeQueuePlayback() {
+            if (currentNewsIndex >= newsFeedQueue.length) {
+                console.log("Finished reading target text block.");
+                return;
+            }
+
+            const utterance = new SpeechSynthesisUtterance(newsFeedQueue[currentNewsIndex]);
+            utterance.rate = 0.95;
+
+            utterance.onend = function() {
+                currentNewsIndex++;
+                setTimeout(() => { executeQueuePlayback(); }, 2000); 
+            };
+
+            window.speechSynthesis.cancel();
+            window.speechSynthesis.speak(utterance);
+        }
+    </script>
+</body>
+</html>
